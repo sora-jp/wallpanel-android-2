@@ -27,15 +27,17 @@ import xyz.wallpanel.pro.utils.MqttUtils.Companion.STATE_SCREENSAVER_MODE
 import xyz.wallpanel.pro.utils.MqttUtils.Companion.STATE_SCREENSAVER_URL
 
 /**
- * The screensaver as one choice. The settings screen keeps it as four switches, of which
- * dim, web and wallpaper exclude each other and the clock can sit on top of the wallpaper.
+ * The screensaver as one choice. The settings screen keeps it as switches, of which dim,
+ * web, wallpaper and screen off exclude each other and the clock can sit on top of the
+ * wallpaper.
  */
 enum class ScreenSaverMode(val id: String) {
     OFF("off"),
     CLOCK("clock"),
     DIM("dim"),
     WALLPAPER("wallpaper"),
-    WEB("web");
+    WEB("web"),
+    SCREEN_OFF("screen_off");
 
     companion object {
         fun parse(value: String): ScreenSaverMode? = values().firstOrNull { it.id == value.trim().lowercase() }
@@ -45,6 +47,7 @@ enum class ScreenSaverMode(val id: String) {
             configuration.hasDimScreenSaver -> DIM
             configuration.webScreenSaver -> WEB
             configuration.hasScreenSaverWallpaper -> WALLPAPER
+            configuration.hasScreenOffScreensaver -> SCREEN_OFF
             configuration.hasClockScreenSaver -> CLOCK
             else -> OFF
         }
@@ -104,12 +107,14 @@ class RemoteConfig(private val configuration: Configuration) {
 
     /**
      * Sets the switches the same way the settings screen does. The clock is left alone for
-     * dim and web, which never show it, so going back to the wallpaper keeps a clock on it.
+     * dim, web and screen off, which never show it, so going back to the wallpaper keeps a
+     * clock on it.
      */
     private fun setMode(mode: ScreenSaverMode) {
         configuration.hasDimScreenSaver = mode == ScreenSaverMode.DIM
         configuration.webScreenSaver = mode == ScreenSaverMode.WEB
         configuration.hasScreenSaverWallpaper = mode == ScreenSaverMode.WALLPAPER
+        configuration.hasScreenOffScreensaver = mode == ScreenSaverMode.SCREEN_OFF
         when (mode) {
             ScreenSaverMode.OFF -> configuration.hasClockScreenSaver = false
             ScreenSaverMode.CLOCK -> configuration.hasClockScreenSaver = true

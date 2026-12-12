@@ -291,6 +291,12 @@
     <string name="preference_title_screen_saver_blank">Blank Screen Saver</string>
     <string name="preference_summary_screen_saver_settings_dim">When active, the screensaver only dims the screen</string>
     <string name="preference_title_screen_saver_dim">Dim Screen Saver</string>
+    <string name="preference_summary_screen_saver_settings_screen_off">When active, the screensaver turns the screen off. Needs WallPanel to be a device admin, granted under Lockdown.</string>
+    <string name="preference_title_screen_saver_screen_off">Screen Off Screen Saver</string>
+
+    <string name="dialog_screen_off_needs_admin_title">Device Admin Needed</string>
+    <string name="dialog_screen_off_needs_admin_message">Turning the screen off needs WallPanel to be a device admin. Grant it on the next screen, or set the device owner once over adb:\nadb shell dpm set-device-owner %1$s</string>
+    <string name="button_screen_off_enable_admin">Enable Device Admin</string>
 
     <string name="preference_title_inactivity">Start screensaver after…</string>
     <string name="preference_title_screensaver_dim">Dim screen…</string>

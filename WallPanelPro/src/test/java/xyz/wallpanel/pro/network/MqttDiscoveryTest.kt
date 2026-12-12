@@ -557,7 +557,7 @@ class MqttDiscoveryTest {
         assertEquals("""{"config": {"screenSaverMode": {{ value | to_json }}}}""", mode.getString("command_template"))
         assertEquals("{{ value_json.screenSaverMode }}", mode.getString("value_template"))
         assertEquals(
-            listOf("off", "clock", "dim", "wallpaper", "web"),
+            listOf("off", "clock", "dim", "wallpaper", "web", "screen_off"),
             mode.getJSONArray("options").let { a -> (0 until a.length()).map { a.getString(it) } }
         )
 

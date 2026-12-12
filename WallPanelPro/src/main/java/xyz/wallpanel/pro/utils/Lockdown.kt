@@ -248,6 +248,18 @@ object Lockdown {
         val admin = admin(context)
         try {
             policy.setLockTaskPackages(admin, packages.toTypedArray())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !isSamsung) {
+                // The keyguard goes with the lockdown, so waking the screen from the screen
+                // off command lands straight back on the dashboard. Android ignores it
+                // while a PIN, pattern or password is set, and letting go of the lockdown
+                // here puts the keyguard back.
+                // Never on Samsung: Samsung routes the keyguard disable through its Knox
+                // agent, which on a device carrying a Knox tamper flag (warranty bit set)
+                // answers a reboot with a "Workspace Locked" screen that offers only a
+                // factory reset. The screen-off wake lands on the keyguard there instead,
+                // which without a screen lock set is no barrier at all.
+                policy.setKeyguardDisabled(admin, enabled)
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 val home = if (packages.size > 1) DevicePolicyManager.LOCK_TASK_FEATURE_HOME else 0
                 policy.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS or home)
@@ -282,4 +294,7 @@ object Lockdown {
     private const val SYSTEM_PACKAGE = "android"
 
     private val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
+
+    /** Samsung routes device policy's keyguard through Knox, which makes a lock of it. */
+    private val isSamsung = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
 }

@@ -155,6 +155,10 @@ class SettingsFragment : BaseSettingsFragment() {
         findPreference<SwitchPreference>(PREF_SETTINGS_SCREENSAVER_DIM) as SwitchPreference
     }
 
+    private val screenOffSaver: SwitchPreference by lazy {
+        findPreference<SwitchPreference>(PREF_SETTINGS_SCREENSAVER_SCREEN_OFF) as SwitchPreference
+    }
+
     private val wallpaperSaverPreference: SwitchPreference by lazy {
         findPreference<SwitchPreference>("settings_wallpaper_screensaver") as SwitchPreference
     }
@@ -351,11 +355,14 @@ class SettingsFragment : BaseSettingsFragment() {
         webScreenSaver.isChecked = configuration.webScreenSaver
         dimScreensaver.isChecked = configuration.hasDimScreenSaver
         wallpaperSaverPreference.isChecked = configuration.hasScreenSaverWallpaper
+        screenOffSaver.isChecked = configuration.hasScreenOffScreensaver
 
         if( wallpaperSaverPreference.isChecked) {
             setWallPaperScreensaver(true)
         } else if (webScreenSaver.isChecked) {
             setWebScreensaver(true)
+        } else if (screenOffSaver.isChecked) {
+            setScreenOffScreensaver(true)
         }
 
         showPhotoFolder()
@@ -576,6 +583,18 @@ class SettingsFragment : BaseSettingsFragment() {
                 if(value) {
                     setWallPaperScreensaver(false)
                     setWebScreensaver(false)
+                    setScreenOffScreensaver(false)
+                }
+            }
+            PREF_SETTINGS_SCREENSAVER_SCREEN_OFF -> {
+                val value = screenOffSaver.isChecked
+                if (value && !Lockdown.isAdminActive(requireContext())) {
+                    // The screensaver would have nothing to turn the screen off with
+                    configuration.hasScreenOffScreensaver = false
+                    screenOffSaver.isChecked = false
+                    confirmDeviceAdminForScreenOff()
+                } else {
+                    setScreenOffScreensaver(value)
                 }
             }
 
@@ -680,15 +699,7 @@ class SettingsFragment : BaseSettingsFragment() {
     private fun onDeviceAdminClicked() {
         val context = requireContext()
         if (!Lockdown.isAdminActive(context)) {
-            val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
-                .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, Lockdown.admin(context))
-                .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.device_admin_explanation))
-            try {
-                startActivity(intent)
-            } catch (e: Exception) {
-                Timber.w(e, "No screen to add a device admin")
-                Toast.makeText(context, R.string.toast_device_admin_failed, Toast.LENGTH_SHORT).show()
-            }
+            launchAddDeviceAdmin()
             return
         }
         val owner = Lockdown.isDeviceOwner(context)
@@ -709,6 +720,20 @@ class SettingsFragment : BaseSettingsFragment() {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    /** Asks Android to make WallPanel a device admin, from the Lockdown settings or the Screen Off saver. */
+    private fun launchAddDeviceAdmin() {
+        val context = requireContext()
+        val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+            .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, Lockdown.admin(context))
+            .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.device_admin_explanation))
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            Timber.w(e, "No screen to add a device admin")
+            Toast.makeText(context, R.string.toast_device_admin_failed, Toast.LENGTH_SHORT).show()
+        }
     }
 
     /** The username, with the servers it is given to. The password stays hidden. */
@@ -960,6 +985,7 @@ class SettingsFragment : BaseSettingsFragment() {
             configuration.hasScreenSaverWallpaper = false
             wallpaperSaverPreference.isChecked = false
             setDimScreensaver(false)
+            setScreenOffScreensaver(false)
         }
     }
 
@@ -970,12 +996,38 @@ class SettingsFragment : BaseSettingsFragment() {
             configuration.webScreenSaver = false
             webScreenSaver.isChecked = false
             setDimScreensaver(false)
+            setScreenOffScreensaver(false)
         }
     }
 
     private fun setDimScreensaver(value: Boolean) {
         configuration.hasDimScreenSaver = value
         dimScreensaver.isChecked = value
+    }
+
+    private fun setScreenOffScreensaver(value: Boolean) {
+        configuration.hasScreenOffScreensaver = value
+        screenOffSaver.isChecked = value
+        if(value) {
+            setDimScreensaver(false)
+            setWallPaperScreensaver(false)
+            setWebScreensaver(false)
+        }
+    }
+
+    /**
+     * The Screen Off screensaver cannot work without WallPanel being a device admin. Points
+     * at the grant from the Lockdown settings, and at the device owner, which is set once
+     * over adb and adds lockdown and reboot to what the screen off needs.
+     */
+    private fun confirmDeviceAdminForScreenOff() {
+        val context = requireContext()
+        AlertDialog.Builder(context)
+            .setTitle(R.string.dialog_screen_off_needs_admin_title)
+            .setMessage(getString(R.string.dialog_screen_off_needs_admin_message, context.packageName))
+            .setPositiveButton(R.string.button_screen_off_enable_admin) { _, _ -> launchAddDeviceAdmin() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
 
@@ -1171,6 +1223,7 @@ class SettingsFragment : BaseSettingsFragment() {
         const val PREF_SETTINGS_THEME = "pref_dark_theme"
         const val PREF_SETTINGS_USER_AGENT = "pref_settings_user_agent"
         const val PREF_SETTINGS_SCREENSAVER_DIM = "settings_screensaver_dim"
+        const val PREF_SETTINGS_SCREENSAVER_SCREEN_OFF = "settings_screensaver_screen_off"
         const val PREF_SETTINGS_WEB_SCREENSAVER = "settings_screensaver_web"
         const val PREF_SCREENSAVER_PHOTO_FOLDER = "settings_screensaver_photo_folder"
         const val PREF_SETTINGS_WEB_SCREENSAVER_URL = "settings_screensaver_web_url"

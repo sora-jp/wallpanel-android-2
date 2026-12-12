@@ -75,6 +75,23 @@ class RemoteConfigTest {
     }
 
     @Test
+    fun `screen off mode excludes the screensavers that draw on screen`() {
+        apply("""{"screenSaverMode": "dim"}""")
+        apply("""{"screenSaverMode": "screen_off"}""")
+        assertTrue(configuration.hasScreenOffScreensaver)
+        assertFalse(configuration.hasDimScreenSaver)
+        assertFalse(configuration.webScreenSaver)
+        assertFalse(configuration.hasScreenSaverWallpaper)
+        assertEquals(ScreenSaverMode.SCREEN_OFF, ScreenSaverMode.of(configuration))
+
+        // The clock is left alone, the same as dim and web, so going back keeps it
+        apply("""{"screenSaverMode": "clock"}""")
+        assertFalse(configuration.hasScreenOffScreensaver)
+        assertTrue(configuration.hasClockScreenSaver)
+        assertEquals(ScreenSaverMode.CLOCK, ScreenSaverMode.of(configuration))
+    }
+
+    @Test
     fun `inactivity time is taken in seconds and stored in milliseconds`() {
         assertEquals(setOf("inactivityTime"), apply("""{"inactivityTime": 120}"""))
         assertEquals(120_000L, configuration.inactivityTime)

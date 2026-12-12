@@ -630,6 +630,15 @@ constructor(private val context: Context, private val sharedPreferences: SharedP
         set(value) =
             sharedPreferences.edit().putBoolean(context.getString(R.string.key_screensaver), value).apply()
 
+    /**
+     * The screensaver turns the screen off the way the screenOff command does, which needs
+     * WallPanel to be a device admin.
+     */
+    var hasScreenOffScreensaver: Boolean
+        get() = getBoolPref(R.string.key_screensaver_screen_off, R.string.default_screensaver_screen_off)
+        set(value) =
+            sharedPreferences.edit().putBoolean(context.getString(R.string.key_screensaver_screen_off), value).apply()
+
     /** How many times its normal size the screensaver clock is drawn, as far as it fits. */
     val clockScreenSaverScale: Float
         get() = getStringPref(R.string.key_screensaver_clock_size, R.string.default_screensaver_clock_size)
@@ -798,6 +807,7 @@ constructor(private val context: Context, private val sharedPreferences: SharedP
             key(R.string.key_setting_camera_low_resolution), key(R.string.key_setting_camera_boost_enabled),
             key(R.string.key_screensaver_blank), key(R.string.key_screensaver_dim), key(R.string.key_screensaver),
             key(R.string.key_screensaver_clock_move), key(R.string.key_screensaver_wallpaper),
+            key(R.string.key_screensaver_screen_off),
             key(R.string.key_setting_ignore_ssl_errors),
         )
         put(

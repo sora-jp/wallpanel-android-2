@@ -502,9 +502,11 @@ abstract class BaseBrowserActivity : DaggerAppCompatActivity() {
 
     private val inactivityCallback = object : Runnable {
         override fun run() {
-            if (!canShowScreenSaver()) {
-                // Nothing to cover yet, so wait out another idle period rather than drop the
-                // screensaver for the rest of this session
+            // Screen off needs WallPanel to be a device admin, which a config command may
+            // have asked for before the admin was granted: nothing to cover yet, so wait out
+            // another idle period rather than drop the screensaver for the rest of this session
+            if (!canShowScreenSaver() ||
+                (configuration.hasScreenOffScreensaver && !Lockdown.canTurnScreenOff(this@BaseBrowserActivity))) {
                 inactivityHandler.postDelayed(this, configuration.inactivityTime)
                 return
             }
@@ -611,6 +613,22 @@ abstract class BaseBrowserActivity : DaggerAppCompatActivity() {
     /** A url command is about to load its page. */
     protected open fun onUrlCommand() {}
 
+    /**
+     * Runs a command through the service, the same one MQTT or HTTP would deliver. Used to
+     * turn the screen off as the screensaver, so it goes out through [WallPanelService]'s
+     * screenOff path, wake lock and all.
+     */
+    private fun startServiceWithCommand(command: String) {
+        val intent = Intent(this, WallPanelService::class.java)
+        intent.action = WallPanelService.ACTION_RUN_COMMAND
+        intent.putExtra(WallPanelService.EXTRA_COMMAND_JSON, command)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent)
+        } else {
+            startService(intent)
+        }
+    }
+
     /** The address on view changed, by a load or by in-page navigation. */
     protected open fun onPageLocation(url: String) {}
 
@@ -619,6 +637,18 @@ abstract class BaseBrowserActivity : DaggerAppCompatActivity() {
      * with the alarm disabled because the disable time will be longer than this.
      */
     open fun showScreenSaver() {
+        if (configuration.hasScreenOffScreensaver) {
+            // No view to put up: the screensaver is the screen itself going off, which runs
+            // through the service the same way the screenOff command does.
+            inactivityHandler.removeCallbacks(inactivityCallback)
+            dialogUtils.clearDialogs()
+            userPresent = false
+            // Reported like any screensaver: Home Assistant reads it, and the camera set to
+            // only detect during the screensaver keeps detecting with the screen off.
+            setScreenSaverActive(true)
+            startServiceWithCommand("""{"${MqttUtils.COMMAND_SCREEN_OFF}": true}""")
+            return
+        }
         if (configuration.hasDimScreenSaver) {
             inactivityHandler.removeCallbacks(inactivityCallback)
             resetScreenBrightness(true)
