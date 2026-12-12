@@ -58,3 +58,6 @@ __pycache__/
 
 # Temporary files
 upstream-issues/
+
+# direnv cache
+.direnv/
